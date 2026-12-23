@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0c121e">
+  <meta name="description" content="專為台灣國小體育老師打造的免費離線班際賽程產生器與操場大記分板 PWA：支援單淘汰賽程樹、單循環積分表、列印賽程海報，並整合躲避球、籃球、排球羽球、樂樂棒球大記分板與裁判哨音。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="賽程記分板">
+  <title>班際賽程＆大記分板｜國小體育老師 PWA</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./assets/favicon.png">
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="./assets/icon-192.png" alt="班際賽程與記分板圖示">
+      <h1>班際賽程＆大記分板</h1>
+    </div>
+
+    <div class="main-tabs" role="tablist">
+      <button class="main-tab active" data-view="tournament" id="tabTournament" type="button">🏆 賽程管理</button>
+      <button class="main-tab" data-view="scoreboard" id="tabScoreboard" type="button">📟 大記分板</button>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn" id="openSavedBtn" type="button">📂 賽事</button>
+      <button class="btn" id="wakeLockBtn" type="button">☀️ 防休眠</button>
+      <button class="btn" id="printPosterBtn" type="button">🖨️ 列印</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ================= VIEW 1: TOURNAMENT MANAGER ================= -->
+    <section class="view-panel active" id="view-tournament" aria-label="班際賽程管理">
+      <div class="t-header">
+        <div class="t-title-block">
+          <h2 id="tNameHeading">載入賽事中…</h2>
+          <div class="t-badges" id="tBadges"></div>
+        </div>
+        <div class="t-actions">
+          <button class="btn primary" id="newTournamentBtn" type="button">＋ 建立新賽事</button>
+          <button class="btn" id="quickScoreboardBtn" type="button">📟 臨時開記分板</button>
+        </div>
+      </div>
+
+      <div id="podiumContainer"></div>
+      <div id="tournamentBody"></div>
+    </section>
+
+    <!-- ================= VIEW 2: GIANT SCOREBOARD ================= -->
+    <section class="view-panel" id="view-scoreboard" aria-label="操場大記分板">
+      <!-- Linked Tournament Match Banner -->
+      <div class="sb-link-banner" id="sbLinkBanner">
+        <div>
+          <div style="font-size:12px;color:#86efac;font-weight:700;">🏆 賽事連動中</div>
+          <strong id="sbLinkText"></strong>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn success" id="sbFinishSaveBtn" type="button">✅ 結束並回寫賽程</button>
+          <button class="btn" id="sbUnlinkBtn" type="button">取消連動</button>
+        </div>
+      </div>
+
+      <!-- Sport Preset Bar -->
+      <div class="sb-sport-bar" id="sbSportBar"></div>
+
+      <!-- Clock & Period Bar -->
+      <div class="sb-clock-card">
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+          <div class="clock-display" id="clockDisplay">05:00</div>
+          <div class="period-box">
+            <button class="sub-mini-btn" id="periodDecBtn" type="button" aria-label="上一局">−</button>
+            <span id="periodLabel">第 1 局</span>
+            <button class="sub-mini-btn" id="periodIncBtn" type="button" aria-label="下一局">＋</button>
+          </div>
+        </div>
+        <div class="clock-controls">
+          <button class="btn primary" id="clockToggleBtn" type="button">▶ 開始計時</button>
+          <button class="btn" id="clockResetBtn" type="button">↺ 重設</button>
+          <button class="btn" data-preset-min="3" type="button">3分</button>
+          <button class="btn" data-preset-min="5" type="button">5分</button>
+          <button class="btn" data-preset-min="8" type="button">8分</button>
+          <button class="btn" data-preset-min="0" type="button">正計時</button>
+        </div>
+      </div>
+
+      <!-- Teeball Outs Strip -->
+      <div class="outs-bar" id="teeballOutsBar">
+        <button class="btn" id="halfInningBtn" type="button">▲ 上半局</button>
+        <span>出局數 OUT：</span>
+        <div class="out-dots" id="outDots">
+          <span class="out-dot"></span>
+          <span class="out-dot"></span>
+          <span class="out-dot"></span>
+        </div>
+        <button class="btn primary" id="addOutBtn" type="button">＋1 出局</button>
+        <button class="btn" id="resetOutBtn" type="button">歸零</button>
+      </div>
+
+      <!-- Giant Red vs Blue Arena -->
+      <div class="sb-arena">
+        <div class="team-panel red" id="panelA">
+          <input class="team-name-input" id="sbTeamAName" type="text" value="紅隊" aria-label="主隊名稱">
+          <button class="giant-score-btn" id="sbScoreABig" type="button" title="點擊 +1 分">0</button>
+          <div class="score-step-row" id="sbStepsA"></div>
+          <div class="sub-stat-row" id="sbSubStatA"></div>
+        </div>
+
+        <div class="team-panel blue" id="panelB">
+          <input class="team-name-input" id="sbTeamBName" type="text" value="藍隊" aria-label="客隊名稱">
+          <button class="giant-score-btn" id="sbScoreBBig" type="button" title="點擊 +1 分">0</button>
+          <div class="score-step-row" id="sbStepsB"></div>
+          <div class="sub-stat-row" id="sbSubStatB"></div>
+        </div>
+      </div>
+
+      <!-- Referee Whistle & Utility Dock -->
+      <div class="whistle-bar">
+        <button class="btn primary" id="whistleShortBtn" type="button">📯 短哨</button>
+        <button class="btn primary" id="whistleLongBtn" type="button">📢 長哨</button>
+        <button class="btn primary" id="whistleTripleBtn" type="button">🔔 三短哨</button>
+        <button class="btn danger" id="buzzerBtn" type="button">🚨 蜂鳴器</button>
+        <button class="btn" id="sbSwapBtn" type="button">⇄ 左右換邊</button>
+        <button class="btn" id="sbUndoBtn" type="button">↩ 撤銷</button>
+        <button class="btn danger" id="sbResetScoresBtn" type="button">↺ 分數歸零</button>
+        <button class="btn" id="sbFullBtn" type="button">🖥️ 放大螢幕</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= MODAL: CREATE NEW TOURNAMENT ================= -->
+  <div class="modal-backdrop" id="newTourModal" role="dialog" aria-modal="true" aria-label="建立新賽事">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🏆 建立新班際賽事</h3>
+        <button class="btn" id="closeNewTourBtn" type="button">✕</button>
+      </div>
+      <form id="newTourForm" class="modal-body">
+        <div class="field">
+          <label for="ntName">賽事名稱</label>
+          <input class="input" id="ntName" type="text" maxlength="50" placeholder="例如：六年級班際樂樂棒球賽" required>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="field">
+            <label for="ntSport">運動項目</label>
+            <select class="select" id="ntSport">
+              <option value="dodgeball">🔴 躲避球</option>
+              <option value="basketball">🏀 籃球</option>
+              <option value="volleyball">🏐 排球 / 羽球</option>
+              <option value="teeball">⚾ 樂樂棒球</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ntFormat">賽制類型</label>
+            <select class="select" id="ntFormat">
+              <option value="elimination">🏆 單淘汰賽（自動輪空）</option>
+              <option value="round-robin">🔄 單循環賽（算積分排名）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+            <label for="ntTeams">參賽班級／隊伍（每行一隊，3～16 隊）</label>
+            <div style="display:flex;gap:4px;">
+              <button class="btn" data-team-preset="4" type="button" style="padding:3px 7px;font-size:11.5px;">4 班</button>
+              <button class="btn" data-team-preset="6" type="button" style="padding:3px 7px;font-size:11.5px;">6 班</button>
+              <button class="btn" data-team-preset="8" type="button" style="padding:3px 7px;font-size:11.5px;">8 班</button>
+            </div>
+          </div>
+          <textarea class="textarea" id="ntTeams" placeholder="五年一班&#10;五年二班&#10;五年三班&#10;五年四班" required></textarea>
+        </div>
+
+        <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;">
+          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+            <input id="ntShuffle" type="checkbox" checked> 🎲 隨機抽籤排位
+          </label>
+          <label id="ntThirdWrap" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+            <input id="ntThirdPlace" type="checkbox" checked> 🥉 加賽季軍戰
+          </label>
+        </div>
+
+        <button class="btn primary" type="submit" style="padding:11px;">🚀 產生賽程表</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: MANUAL SCORE ENTRY ================= -->
+  <div class="modal-backdrop" id="scoreModal" role="dialog" aria-modal="true" aria-label="登記比賽結果">
+    <div class="modal-card" style="max-width:400px;">
+      <div class="modal-head">
+        <h3 id="scoreModalTitle">登記比數</h3>
+        <button class="btn" id="closeScoreModalBtn" type="button">✕</button>
+      </div>
+      <form id="scoreModalForm" class="modal-body">
+        <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;text-align:center;">
+          <div class="field">
+            <label id="smLabelA" for="smScoreA">隊伍 A</label>
+            <input class="input" id="smScoreA" type="number" min="0" max="999" required style="text-align:center;font-size:22px;font-weight:700;">
+          </div>
+          <span style="font-weight:700;color:var(--muted);padding-top:20px;">VS</span>
+          <div class="field">
+            <label id="smLabelB" for="smScoreB">隊伍 B</label>
+            <input class="input" id="smScoreB" type="number" min="0" max="999" required style="text-align:center;font-size:22px;font-weight:700;">
+          </div>
+        </div>
+
+        <div id="smTieBreakBox" class="field" style="display:none;">
+          <label for="smTieWinner">淘汰賽同分，請指定驟死／PK 勝隊：</label>
+          <select class="select" id="smTieWinner"></select>
+        </div>
+
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button class="btn danger" id="smResetMatchBtn" type="button">清除結果</button>
+          <button class="btn primary" type="submit">💾 儲存比數</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: SAVED TOURNAMENTS LIST ================= -->
+  <div class="modal-backdrop" id="savedModal" role="dialog" aria-modal="true" aria-label="我的賽事列表">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>📂 已儲存的賽事</h3>
+        <button class="btn" id="closeSavedBtn" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="savedList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--line);">
+          <button class="btn" id="exportAllJsonBtn" type="button">📤 匯出全部賽事備份</button>
+          <label class="btn" style="cursor:pointer;">
+            📥 匯入備份
+            <input id="importAllJsonInput" type="file" accept="application/json,.json" hidden>
+          </label>
+          <button class="btn primary" id="pwaInstallBtn" type="button" style="display:none;">📱 安裝到手機桌面</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

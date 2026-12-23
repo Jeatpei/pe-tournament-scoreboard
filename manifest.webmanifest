@@ -1,0 +1,27 @@
+{
+  "name": "班際賽程＆大記分板｜國小體育老師 PWA",
+  "short_name": "賽程記分板",
+  "description": "免費離線班際單淘汰賽程樹、單循環積分表與操場大記分板（含裁判哨音與列印海報）。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0c121e",
+  "theme_color": "#0c121e",
+  "lang": "zh-Hant",
+  "categories": ["education", "sports"],
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
